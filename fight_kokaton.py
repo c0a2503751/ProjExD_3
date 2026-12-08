@@ -1,3 +1,4 @@
+import math  # 追加４：atan2とdegreesを使うため
 import os
 import random
 import sys
@@ -56,6 +57,7 @@ class Bird:
         self.img = __class__.imgs[(+5, 0)]
         self.rct: pg.Rect = self.img.get_rect()
         self.rct.center = xy
+        self.dire = (+5, 0)  # 追加４：こうかとんの向きを表すタプル（初期は右向き）
 
     def change_img(self, num: int, screen: pg.Surface):
         """
@@ -82,6 +84,7 @@ class Bird:
             self.rct.move_ip(-sum_mv[0], -sum_mv[1])
         if not (sum_mv[0] == 0 and sum_mv[1] == 0):
             self.img = __class__.imgs[tuple(sum_mv)]
+            self.dire = tuple(sum_mv)  # 追加４：向きを合計移動量で更新
         screen.blit(self.img, self.rct)
 
 
@@ -94,11 +97,20 @@ class Beam:
         ビーム画像Surfaceを生成する
         引数 bird：ビームを放つこうかとん（Birdインスタンス）
         """
-        self.img = pg.image.load(f"fig/beam.png")
+        # self.img = pg.image.load(f"fig/beam.png")
+        # self.rct = self.img.get_rect()
+        # self.rct.centery = bird.rct.centery
+        # self.rct.left = bird.rct.right
+        # self.vx, self.vy = +5, 0
+        self.vx, self.vy = bird.dire  # 追加４：こうかとんが向いている方向を速度にする
+        theta = math.atan2(-self.vy, self.vx)  # 追加４：直交座標(x, -y)から角度θ（ラジアン）へ
+        angle = math.degrees(theta)  # 追加４：ラジアンから度に変換
+        img = pg.image.load(f"fig/beam.png")
+        self.img = pg.transform.rotozoom(img, angle, 1.0)  # 追加４：向きに合わせて回転
         self.rct = self.img.get_rect()
-        self.rct.centery = bird.rct.centery
-        self.rct.left = bird.rct.right
-        self.vx, self.vy = +5, 0
+        # 追加４：こうかとんの前方（向いている側）にビームの中心を置く
+        self.rct.centerx = bird.rct.centerx + bird.rct.width * self.vx // 5
+        self.rct.centery = bird.rct.centery + bird.rct.height * self.vy // 5
 
     def update(self, screen: pg.Surface):
         """
