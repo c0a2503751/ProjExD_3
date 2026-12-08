@@ -165,6 +165,23 @@ class Score:  # 追加１
         self.rct.center = (100, HEIGHT - 50)  # 中心座標を指定の位置に合わせる
         screen.blit(self.img, self.rct)
 
+class Explosion:  # 追加３
+    """
+    爆弾が撃ち落とされたときの爆発エフェクトに関するクラス
+    """
+    def __init__(self, bomb: "Bomb"):
+        """
+        爆発画像Surfaceのリスト，表示位置，表示時間を設定する
+        引数 bomb：爆発した爆弾（Bombインスタンス）
+        """
+        img = pg.image.load("fig/explosion.gif")  # 元の爆発画像
+        # 元の画像と，上下左右にflipした画像の2つをリストに格納
+        self.imgs = [img, pg.transform.flip(img, True, True)]
+        self.img = self.imgs[0]
+        self.rct = self.img.get_rect()
+        self.rct.center = bomb.rct.center  # 爆発した爆弾の中心座標に配置
+        self.life = 50  # 爆発時間（50フレーム＝約1秒）
+
 def main():
     pg.display.set_caption("たたかえ！こうかとん")
     screen = pg.display.set_mode((WIDTH, HEIGHT))    
@@ -175,6 +192,7 @@ def main():
     # beam = None  # ゲーム初期化時にはビームは存在しない
     beams = []  # 追加２：ビームを複数扱うための空のリスト
     score = Score()  # 追加１：Scoreインスタンスの生成
+    explosions = []  # 追加３：Explosionインスタンス用の空のリスト
     clock = pg.time.Clock()
     tmr = 0
     while True:
@@ -202,6 +220,7 @@ def main():
             for j, beam in enumerate(beams): # 追加２：ビームを1つずつ調べる
                 if beam is not None:
                     if beam.rct.colliderect(bomb.rct):
+                        explosions.append(Explosion(bomb))  # 追加３：爆発を生成してリストに追加
                         # beam = None
                         beams[j] = None  # 追加２：当たったビームをNoneにする
                         bombs[i] = None
@@ -213,6 +232,7 @@ def main():
         bombs = [bomb for bomb in bombs if bomb is not None]
         beams = [beam for beam in beams if beam is not None]  # 追加２：Noneを除く
         beams = [beam for beam in beams if check_bound(beam.rct) == (True, True)]  # 追加２：画面外を除く
+        explosions = [ex for ex in explosions if ex.life > 0]  # 追加３：lifeが正のものだけ残す
 
         key_lst = pg.key.get_pressed()
         bird.update(key_lst, screen)
@@ -221,6 +241,8 @@ def main():
             beam.update(screen)  
         for bomb in bombs:
             bomb.update(screen)
+        for ex in explosions:  # 追加３：爆発を描画
+            ex.update(screen)
         score.update(screen)  # 追加１：スコアを描画
         pg.display.update()
         tmr += 1
