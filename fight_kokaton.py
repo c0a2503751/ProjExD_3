@@ -182,6 +182,16 @@ class Explosion:  # 追加３
         self.rct.center = bomb.rct.center  # 爆発した爆弾の中心座標に配置
         self.life = 50  # 爆発時間（50フレーム＝約1秒）
 
+    def update(self, screen: pg.Surface):
+        """
+        爆発経過時間lifeを1減らし，lifeが正ならSurfaceを交互に切り替えて描画する
+        引数 screen：画面Surface
+        """
+        self.life -= 1
+        if self.life > 0:
+            self.img = self.imgs[self.life // 10 % 2]  # 10フレームごとに画像を切り替え
+            screen.blit(self.img, self.rct)
+
 def main():
     pg.display.set_caption("たたかえ！こうかとん")
     screen = pg.display.set_mode((WIDTH, HEIGHT))    
