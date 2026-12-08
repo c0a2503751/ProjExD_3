@@ -172,7 +172,8 @@ def main():
     bird = Bird((300, 200))
     # bomb = Bomb((255, 0, 0), 10)
     bombs = [Bomb((255, 0, 0), 10) for _ in range(NUM_OF_BOMBS)]
-    beam = None  # ゲーム初期化時にはビームは存在しない
+    # beam = None  # ゲーム初期化時にはビームは存在しない
+    beams = []  # 追加２：ビームを複数扱うための空のリスト
     score = Score()  # 追加１：Scoreインスタンスの生成
     clock = pg.time.Clock()
     tmr = 0
@@ -182,7 +183,8 @@ def main():
                 return
             if event.type == pg.KEYDOWN and event.key == pg.K_SPACE:
                 # スペースキー押下でBeamクラスのインスタンス生成
-                beam = Beam(bird)            
+                # beam = Beam(bird)
+                beams.append(Beam(bird))  # 追加２：リストに追加           
         screen.blit(bg_img, [0, 0])
 
         for bomb in bombs:
@@ -197,19 +199,25 @@ def main():
                 return
 
         for i, bomb in enumerate(bombs):
-            if beam is not None:
-                if beam.rct.colliderect(bomb.rct):
-                    beam = None
-                    bombs[i] = None
-                    score.score += 1  # 追加１：爆弾を撃ち落としたら1点アップ
-                    bird.change_img(6, screen)
-                    pg.display.update()
+            for j, beam in enumerate(beams): # 追加２：ビームを1つずつ調べる
+                if beam is not None:
+                    if beam.rct.colliderect(bomb.rct):
+                        # beam = None
+                        beams[j] = None  # 追加２：当たったビームをNoneにする
+                        bombs[i] = None
+                        score.score += 1  # 追加１：爆弾を撃ち落としたら1点アップ
+                        bird.change_img(6, screen)
+                        pg.display.update()
+                        break  # 追加２：この爆弾は処理済みなので次の爆弾へ
 
         bombs = [bomb for bomb in bombs if bomb is not None]
+        beams = [beam for beam in beams if beam is not None]  # 追加２：Noneを除く
+        beams = [beam for beam in beams if check_bound(beam.rct) == (True, True)]  # 追加２：画面外を除く
 
         key_lst = pg.key.get_pressed()
         bird.update(key_lst, screen)
-        if beam is not None:
+        # if beam is not None:
+        for beam in beams:  # 追加２：ビームを1つずつ移動・描画
             beam.update(screen)  
         for bomb in bombs:
             bomb.update(screen)
