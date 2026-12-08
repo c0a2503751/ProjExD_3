@@ -204,6 +204,34 @@ class Explosion:  # 追加３
             self.img = self.imgs[self.life // 10 % 2]  # 10フレームごとに画像を切り替え
             screen.blit(self.img, self.rct)
 
+class Fire:  # 追加５
+    """
+    エンターキーを押している間，こうかとんの前方に出る火（赤い長方形）に関するクラス
+    """
+    def __init__(self, bird: "Bird"):
+        """
+        こうかとんの向きに合わせて，火の大きさと位置を設定する
+        引数 bird：火を噴くこうかとん（Birdインスタンス）
+        """
+        sx, sy = bird.dire[0] // 5, bird.dire[1] // 5  # 向きを+1, 0, -1にする
+        if sy == 0:  # 左右を向いているとき：横長
+            w, h = 120, 40
+        elif sx == 0:  # 上下を向いているとき：縦長
+            w, h = 40, 120
+        else:  # 斜めを向いているとき：正方形
+            w, h = 80, 80
+        self.rct = pg.Rect(0, 0, w, h)
+        # こうかとんの端から，向いている側へ火の大きさの半分だけずらして置く
+        self.rct.centerx = bird.rct.centerx + sx * (bird.rct.width // 2 + w // 2)
+        self.rct.centery = bird.rct.centery + sy * (bird.rct.height // 2 + h // 2)
+
+    def update(self, screen: pg.Surface):
+        """
+        火（赤い長方形）を画面に描画する
+        引数 screen：画面Surface
+        """
+        pg.draw.rect(screen, (255, 0, 0), self.rct)
+
 def main():
     pg.display.set_caption("たたかえ！こうかとん")
     screen = pg.display.set_mode((WIDTH, HEIGHT))    
@@ -258,6 +286,15 @@ def main():
 
         key_lst = pg.key.get_pressed()
         bird.update(key_lst, screen)
+        if key_lst[pg.K_f]:  # 追加５：Fキーを押している間だけ火を噴く
+            fire = Fire(bird)  # 追加５：その時点の向きと位置で火を作る
+            fire.update(screen)  # 追加５：火を描画
+            for i, bomb in enumerate(bombs):  # 追加５：火と爆弾の当たり判定
+                if fire.rct.colliderect(bomb.rct):
+                    explosions.append(Explosion(bomb))  # 追加５：爆発を生成
+                    bombs[i] = None  # 追加５：爆弾をNoneにする
+                    score.score += 1  # 追加５：1点アップ
+            bombs = [bomb for bomb in bombs if bomb is not None]  # 追加５：Noneを除く
         # if beam is not None:
         for beam in beams:  # 追加２：ビームを1つずつ移動・描画
             beam.update(screen)  
